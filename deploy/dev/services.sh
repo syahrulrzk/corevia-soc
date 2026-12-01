@@ -28,6 +28,8 @@ case "${1:-start}" in
     # Undang user dari UI: core-api membuat akun lewat service account corevia-admin (setup-keycloak.sh).
     export KC_ADMIN_URL="http://127.0.0.1:18080" KC_REALM=corevia KC_ADMIN_CLIENT_ID=corevia-admin
     export KC_ADMIN_CLIENT_SECRET="$(env_get KC_ADMIN_CLIENT_SECRET)"
+    # Link di notifikasi alert (worker).
+    export APP_URL="$(sed -n 's/^APP_URL=//p' "$root_dir/apps/web/.env.local")"
     (cd "$root_dir/services" && go build -o "$run/bin/" ./cmd/...)
     for s in core-api ingest-api worker; do
       setsid nohup "$run/bin/$s" >"$run/$s.log" 2>&1 &

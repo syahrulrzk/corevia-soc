@@ -9,7 +9,8 @@ const base = () => process.env.CORE_API_URL ?? "http://127.0.0.1:18000";
 const REFRESH_MARGIN_MS = 30_000;
 
 export class CoreError extends Error {
-  constructor(public status: number, public code: string) {
+  /** detail: pesan aman dari core-api (mis. alasan provider/webhook menolak), jika ada. */
+  constructor(public status: number, public code: string, public detail?: string) {
     super(`core-api ${status} ${code}`);
   }
 }
@@ -68,8 +69,8 @@ export async function core<T>(path: string, init: { method?: "GET" | "POST" | "P
   if (res.status === 401) res = await call(await accessToken(true));
   if (res.status === 401) redirect("/login");
   if (!res.ok) {
-    const code = await res.json().then((b: { error?: string }) => b.error ?? "error", () => "error");
-    throw new CoreError(res.status, code);
+    const body = await res.json().then((b: { error?: string; message?: string }) => b, () => ({} as { error?: string; message?: string }));
+    throw new CoreError(res.status, body.error ?? "error", typeof body.message === "string" ? body.message.slice(0, 300) : undefined);
   }
   return res.json() as Promise<T>;
 }

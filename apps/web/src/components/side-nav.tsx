@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import {
-  Bot, Building2, ChartColumn, FileSearch, FileText, Gauge, LayoutDashboard, Palette, Plug, Radar, ScrollText, Siren, Users,
+  BellRing, Bot, Building2, ChartColumn, ScanEye, FileSearch, FileText, Gauge, LayoutDashboard, Palette, Plug, Radar, ScrollText, Siren, Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -16,6 +16,7 @@ const groups: { label: NavKey; items: Item[] }[] = [
   { label: "monitoring", items: [
     { label: "overview", href: "/overview", icon: LayoutDashboard },
     { label: "dashboard", href: "/dashboard", icon: Gauge },
+    { label: "alerts", href: "/alerts", icon: BellRing },
     { label: "explorer", href: "/explorer", icon: FileSearch },
     { label: "analytics", href: "/analytics", icon: ChartColumn },
   ] },
@@ -25,6 +26,7 @@ const groups: { label: NavKey; items: Item[] }[] = [
     { label: "threatIntel", href: "/threat-intel", icon: Radar },
   ] },
   { label: "management", items: [
+    { label: "detections", href: "/detections", icon: ScanEye },
     { label: "integrations", href: "/integrations", icon: Plug },
     { label: "reports", href: "/reports", icon: FileText },
     { label: "audit", href: "/audit", icon: ScrollText },

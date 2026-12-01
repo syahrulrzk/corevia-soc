@@ -42,7 +42,7 @@ export function AISettingsButton({ tenantId, providers, current }: { tenantId: s
     setError(null); setNotice(null);
     startDetect(async () => {
       const r = await detectModels(tenantId, { provider, base_url: baseUrl, api_key: apiKey });
-      if (!r.ok) { setError(a.errors[r.error] ?? a.errors.invalid); return; }
+      if (!r.ok) { setError([a.errors[r.error] ?? a.errors.invalid, "message" in r ? r.message : ""].filter(Boolean).join(" ")); return; }
       setModels(r.models);
       setRecommended(r.recommended);
       // Model otomatis: pertahankan pilihan yang masih tersedia, selain itu pakai rekomendasi.

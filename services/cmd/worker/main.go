@@ -9,8 +9,10 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"regexp"
+	"strings"
 	"syscall"
 	"time"
 
@@ -19,6 +21,7 @@ import (
 
 	"corevia/services/internal/config"
 	"corevia/services/internal/event"
+	"corevia/services/internal/secret"
 )
 
 const template = `{"index_patterns":["events-*"],"template":{
@@ -156,6 +159,17 @@ func main() {
 	}
 	defer kafka.Close()
 	if db != nil {
+		// Deteksi otomatis + notifikasi (migrasi 018). Secret channel butuh INTEGRATION_SECRET_KEY.
+		d := &detector{base: base, db: db, appURL: strings.TrimSuffix(config.Or("APP_URL", ""), "/")}
+		if key := os.Getenv("INTEGRATION_SECRET_KEY"); key != "" {
+			if d.box, err = secret.New(key); err != nil {
+				log.Fatal(err)
+			}
+		} else {
+			log.Print("notifikasi alert nonaktif: INTEGRATION_SECRET_KEY kosong")
+		}
+		go d.loop(ctx)
+		log.Print("deteksi otomatis aktif (tiap menit)")
 		if p := newPuller(db, kafka); p != nil {
 			go p.loop(ctx)
 			go p.metaLoop(ctx)

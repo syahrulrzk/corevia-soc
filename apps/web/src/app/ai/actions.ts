@@ -48,13 +48,15 @@ export async function saveSettings(tenantId: string, input: api.SettingsInput): 
 }
 
 export async function detectModels(tenantId: string, input: { provider: string; base_url: string; api_key: string }):
-  Promise<{ ok: true; models: { id: string; name: string }[]; recommended: string } | Fail> {
+  Promise<{ ok: true; models: { id: string; name: string }[]; recommended: string } | (Fail & { message?: string })> {
   const s = clean({ ...input, enabled: false, model: "", daily_limit: 50 });
   if (!s || !(await visible(tenantId))) return { ok: false, error: s ? "notfound" : "invalid" };
   try {
     const r = await api.aiDetectModels(tenantId, { provider: s.provider, base_url: s.base_url, api_key: s.api_key });
     return { ok: true, ...r };
   } catch (e) {
+    unstable_rethrow(e);
+    if (e instanceof CoreError && e.code === "ai_rejected") return { ok: false, error: "ai_rejected", message: e.detail };
     return failure(e);
   }
 }
