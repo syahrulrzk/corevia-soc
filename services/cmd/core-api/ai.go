@@ -72,7 +72,7 @@ var (
 	countFields  = map[string]bool{"severity": true, "source_name": true, "hostname": true, "source_ip": true, "destination_ip": true, "event_category": true, "mitre_tactic": true, "mitre_id": true}
 	filterSchema = map[string]any{
 		"range":    map[string]any{"type": "string", "enum": rangeEnum, "description": "Rentang waktu ke belakang dari sekarang"},
-		"query":    map[string]any{"type": "string", "description": "Teks bebas di message/raw_event. Mendukung \"frasa\", AND, OR, NOT (-). Tanpa wildcard."},
+		"query":    map[string]any{"type": "string", "description": "Teks bebas di message/raw_event. Mendukung \"frasa\", OR, AND, NOT (huruf besar) atau |, +, -. Tanpa wildcard."},
 		"severity": map[string]any{"type": "string", "enum": sevEnum},
 		"source":   map[string]any{"type": "string", "description": "Nama sumber/integrasi persis"},
 		"host":     map[string]any{"type": "string", "description": "Hostname persis"},

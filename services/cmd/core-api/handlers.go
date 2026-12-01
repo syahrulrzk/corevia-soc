@@ -14,6 +14,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+
+	"corevia/services/internal/querytext"
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -127,7 +129,7 @@ func (f filters) query(now time.Time) map[string]any {
 	}
 	if f.Q != "" {
 		// Operator terbatas: tanpa wildcard, regex, fuzzy, atau nama field.
-		filter = append(filter, map[string]any{"simple_query_string": map[string]any{"query": f.Q,
+		filter = append(filter, map[string]any{"simple_query_string": map[string]any{"query": querytext.Simple(f.Q),
 			"fields": []string{"message", "raw_event"}, "default_operator": "and", "flags": "AND|OR|NOT|PHRASE|PRECEDENCE"}})
 	}
 	return map[string]any{"from": (f.Page - 1) * pageSize, "size": pageSize, "timeout": "5s", "track_total_hits": true,
