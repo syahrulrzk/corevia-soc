@@ -1,0 +1,27 @@
+# Akses LAN lewat HTTPS (sertifikat dari CA lokal Caddy). Hanya development.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	default_sni {$PUBLIC_HOST}
+}
+
+https://{$PUBLIC_HOST}:13443 {
+	bind {$PUBLIC_HOST}
+	tls internal
+	header Strict-Transport-Security "max-age=86400"
+	reverse_proxy 127.0.0.1:13000
+}
+
+https://{$PUBLIC_HOST}:18443 {
+	bind {$PUBLIC_HOST}
+	tls internal
+	# Hanya endpoint login. Konsol admin dan realm master tidak dibuka.
+	@login path /realms/corevia/* /resources/*
+	handle @login {
+		reverse_proxy 127.0.0.1:18080
+	}
+	handle {
+		respond 404
+	}
+}

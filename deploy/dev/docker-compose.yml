@@ -1,0 +1,81 @@
+# HANYA UNTUK DEVELOPMENT. Semua port hanya di 127.0.0.1.
+# PostgreSQL memakai instalasi di host (lihat init-db.sh).
+name: corevia-soc-dev
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.9.0
+    environment:
+      discovery.type: single-node
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+      DISABLE_SECURITY_PLUGIN: "true"      # dev saja; wajib aktif di production
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+    ports: ["127.0.0.1:19200:9200"]
+    volumes: [opensearch:/usr/share/opensearch/data]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      retries: 20
+
+  redpanda:
+    image: redpandadata/redpanda:v26.2.5
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=750M
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:19092
+    ports: ["127.0.0.1:19092:19092"]
+    volumes: [redpanda:/var/lib/redpanda/data]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -qE 'Healthy:.+true'"]
+      interval: 10s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?isi di .env}
+    command: ["sh", "-c", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD"']
+    ports: ["127.0.0.1:16379:6379"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      retries: 10
+
+  keycloak:
+    profiles: [auth]                       # dinyalakan saat perlu saja (hemat RAM)
+    image: quay.io/keycloak/keycloak:26.8.0
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_HOSTNAME: ${KC_HOSTNAME_URL:-http://127.0.0.1:18080}
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?isi di .env}
+    ports: ["127.0.0.1:18080:8080"]
+    volumes:
+      - keycloak:/opt/keycloak/data
+      - ./keycloak-theme/corevia:/opt/keycloak/themes/corevia:ro
+    mem_limit: 1g
+
+  proxy:
+    profiles: [lan]                        # akses dari komputer lain, HTTPS
+    image: caddy:2.11.8-alpine
+    network_mode: host
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-127.0.0.1}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    mem_limit: 128m
+
+volumes:
+  caddy:
+  opensearch:
+  redpanda:
+  keycloak:
